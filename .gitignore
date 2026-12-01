@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Private college PDF notes
+/data/
+
+# Local vector database (for future RAG development)
+/chroma_db/
