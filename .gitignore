@@ -227,3 +227,7 @@ __marimo__/
 
 # Local vector database (for future RAG development)
 /chroma_db/
+
+
+# Private API credentials
+.env
