@@ -2,11 +2,11 @@
 import os
 import time
 import httpx
-from google.genai import errors
+
 from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
-from google.genai import types
+from google.genai import types, errors
 from search import search_notes
 
 
@@ -29,15 +29,25 @@ client = genai.Client(
 
 MODEL_NAME = "gemini-3.6-flash"
 
+UNKNOWN_ANSWER = "I don't know based on the provided notes."
 
-def ask_question(question):
 
-    # Retrieve relevant chunks from ChromaDB
-    results = search_notes(question, top_k=3)
+def answer_question(question):
+
+    question = question.strip()
+
+    if not question:
+        return "Please enter a question.", []
+
+    # Retrieve relevant chunks without printing
+    results = search_notes(
+        question,
+        top_k=3,
+        verbose=False
+    )
 
     if not results or not results["documents"][0]:
-        print("No relevant notes found.")
-        return
+        return UNKNOWN_ANSWER, []
 
     documents = results["documents"][0]
     metadatas = results["metadatas"][0]
@@ -60,7 +70,7 @@ def ask_question(question):
         )
 
         sources.append(
-            f"[{i}] {filename} - Page {page}"
+            (filename, page, text)
         )
 
     context = "\n\n".join(context_parts)
@@ -72,8 +82,9 @@ You are a college notes study assistant.
 Rules:
 1. Answer only from the provided context.
 2. Do not use outside knowledge.
-3. If the answer is not in the context, say:
-   "I don't know based on the provided notes."
+3. If the answer is not in the context, respond
+   exactly with:
+   "{UNKNOWN_ANSWER}"
 4. Include citations such as [1], [2], or [3].
 5. Explain clearly in student-friendly language.
 6. Never invent information or citations.
@@ -88,9 +99,7 @@ QUESTION:
 ANSWER:
 """
 
-   
-   
-    # Generate answer with automatic retry
+    # Generate answer with automatic retries
     for attempt in range(3):
 
         try:
@@ -125,22 +134,19 @@ ANSWER:
 
             time.sleep(wait_time)
 
+    answer = (response.text or "").strip()
+
+    if not answer:
+        return "No answer generated.", []
+
+    # Do not display sources for unsupported questions
+    if UNKNOWN_ANSWER.lower() in answer.lower():
+        return UNKNOWN_ANSWER, []
+
+    return answer, sources
 
 
-    # Display answer
-    print("\n" + "=" * 60)
-    print("AI ANSWER:")
-    print(response.text or "No answer generated.")
-
-    # Display retrieved sources
-    print("\nSources (retrieved context):")
-
-    for source in sources:
-        print(source)
-
-    print("=" * 60)
-
-
+# Terminal interface
 if __name__ == "__main__":
 
     print("College Notes RAG Assistant")
@@ -160,8 +166,25 @@ if __name__ == "__main__":
             continue
 
         try:
-            ask_question(question)
+            answer, sources = answer_question(question)
+
+            print("\n" + "=" * 60)
+            print("AI ANSWER:")
+            print(answer)
+
+            if sources:
+
+                print("\nSources (retrieved context):")
+
+                for i, (filename, page, text) in enumerate(
+                    sources, start=1
+                ):
+                    print(f"[{i}] {filename} - Page {page}")
+
+            print("=" * 60)
+
         except Exception as e:
+
             print("Answer generation failed:", type(e).__name__)
             print("Status code:", getattr(e, "code", "Unknown"))
             print("Error details:", str(e))

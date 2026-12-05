@@ -15,49 +15,52 @@ collection = client.get_collection(
     name="notes"
 )
 
-# Load the embedding model from local cache
+# Load the cached embedding model
 model = SentenceTransformer(
     "all-MiniLM-L6-v2",
     local_files_only=True
 )
 
 
-def search_notes(question, top_k=3):
+def search_notes(question, top_k=3, verbose=True):
 
     if collection.count() == 0:
-        print("Database is empty. Run store.py first.")
-        return
+        if verbose:
+            print("Database is empty. Run store.py first.")
+        return None
 
-    # Convert the question into an embedding
+    # Convert question into an embedding
     query_embedding = model.encode(
         question,
         normalize_embeddings=True
     ).tolist()
 
-    # Search for the most relevant chunks
+    # Retrieve relevant chunks
     results = collection.query(
         query_embeddings=[query_embedding],
         n_results=min(top_k, collection.count()),
         include=["documents", "metadatas", "distances"]
     )
 
-    print("\nQuestion:", question)
+    # Print results only when verbose is enabled
+    if verbose:
 
-    # Display retrieved chunks
-    for i, text in enumerate(results["documents"][0]):
+        print("\nQuestion:", question)
 
-        metadata = results["metadatas"][0][i]
-        distance = results["distances"][0][i]
+        for i, text in enumerate(results["documents"][0]):
+
+            metadata = results["metadatas"][0][i]
+            distance = results["distances"][0][i]
+
+            print("=" * 60)
+            print("Result:", i + 1)
+            print("Filename:", metadata["filename"])
+            print("Page:", metadata["page"])
+            print("Distance:", round(distance, 4))
+            print("Text:")
+            print(text)
 
         print("=" * 60)
-        print("Result:", i + 1)
-        print("Filename:", metadata["filename"])
-        print("Page:", metadata["page"])
-        print("Distance:", round(distance, 4))
-        print("Text:")
-        print(text)
-
-    print("=" * 60)
 
     return results
 
