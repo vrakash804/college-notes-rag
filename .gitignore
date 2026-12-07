@@ -219,15 +219,19 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
-# Streamlit
+
+# Streamlit secrets
 .streamlit/secrets.toml
 
 # Private college PDF notes
 /data/
+/data_backup/
 
-# Local vector database (for future RAG development)
+# Local vector database
 /chroma_db/
-
+/chroma_db_backup/
 
 # Private API credentials
 .env
+.env.*
+!.env.example

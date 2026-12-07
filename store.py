@@ -5,8 +5,16 @@ from embed import create_embeddings
 
 
 def store_vectors():
+
     # Reuse Day 2 and Day 3 code
     chunks, embeddings = create_embeddings()
+
+    # Validate chunks
+    if not chunks:
+        raise ValueError(
+            "No text chunks generated. "
+            "Check your academic PDF documents."
+        )
 
     # Create a persistent database
     db_path = Path(__file__).parent / "chroma_db"
@@ -53,4 +61,18 @@ def store_vectors():
 
 
 if __name__ == "__main__":
-    store_vectors()
+
+    try:
+        store_vectors()
+
+    except (FileNotFoundError, ValueError) as e:
+
+        print(f"Setup error: {e}")
+        raise SystemExit(1)
+
+    except Exception as e:
+
+        print("Database indexing failed.")
+        print("Error type:", type(e).__name__)
+        print("Error details:", str(e))
+        raise SystemExit(1)

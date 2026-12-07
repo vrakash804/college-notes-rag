@@ -13,19 +13,19 @@ from search import search_notes
 # Load API key
 load_dotenv(Path(__file__).parent / ".env")
 
-api_key = os.getenv("GEMINI_API_KEY")
+api_key = os.getenv("GEMINI_API_KEY", "").strip()
 
-if not api_key:
-    raise ValueError("GEMINI_API_KEY not found in .env")
+# Initialize Gemini only if a valid-looking key exists
+client = None
 
-
-# Initialize Gemini
-client = genai.Client(
-    api_key=api_key,
-    http_options=types.HttpOptions(
-        api_version="v1beta"
+if api_key and api_key != "your_api_key_here":
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(
+            api_version="v1beta"
+        )
     )
-)
+
 
 MODEL_NAME = "gemini-3.6-flash"
 
@@ -36,8 +36,17 @@ def answer_question(question):
 
     question = question.strip()
 
+    # Validate question
     if not question:
         return "Please enter a question.", []
+
+    # Check API key
+    if client is None:
+        return (
+            "Gemini API key is missing. "
+            "Please configure GEMINI_API_KEY in your .env file.",
+            []
+        )
 
     # Retrieve relevant chunks without printing
     results = search_notes(

@@ -1,8 +1,6 @@
 
 import streamlit as st
-
-from ask import answer_question
-from search import collection
+from pathlib import Path
 
 
 # Page configuration
@@ -20,8 +18,111 @@ st.caption(
     "Your AI-powered academic study assistant."
 )
 
+
+# Project paths
+BASE_DIR = Path(__file__).parent
+
+data_folder = BASE_DIR / "data"
+db_path = BASE_DIR / "chroma_db"
+
+
+# Check if data folder exists
+if not data_folder.is_dir():
+
+    st.error("The data folder is missing.")
+
+    st.info(
+        "Create a folder named 'data' in the project "
+        "directory and add your academic PDF documents."
+    )
+
+    st.stop()
+
+
+# Check if PDF documents exist
+if not any(data_folder.glob("*.pdf")):
+
+    st.warning("No PDF documents found.")
+
+    st.info(
+        "Add your academic PDF documents to the data folder "
+        "and run the indexing command."
+    )
+
+    st.code("python store.py", language="bash")
+
+    st.stop()
+
+
+# Check if vector database exists
+if not db_path.is_dir():
+
+    st.error("Vector database not found.")
+
+    st.info(
+        "Generate embeddings and create the vector "
+        "database using the following command."
+    )
+
+    st.code("python store.py", language="bash")
+
+    st.stop()
+
+
+# Initialize backend safely
+try:
+
+    from ask import answer_question, client
+    from search import collection
+
+    indexed_chunks = collection.count()
+
+except Exception as e:
+
+    st.error("Unable to initialize the RAG backend.")
+
+    st.info(
+        "Check your dependencies, embedding model "
+        "and vector database."
+    )
+
+    st.code("python store.py", language="bash")
+
+    print("Backend error:", type(e).__name__, str(e))
+
+    st.stop()
+
+
+# Check if database contains indexed chunks
+if indexed_chunks == 0:
+
+    st.warning("The vector database is empty.")
+
+    st.info(
+        "Run the indexing command to process your PDF notes."
+    )
+
+    st.code("python store.py", language="bash")
+
+    st.stop()
+
+
+# Check API key
+if client is None:
+
+    st.error("Gemini API key is missing.")
+
+    st.info(
+        "Configure GEMINI_API_KEY in your .env file "
+        "and restart the application."
+    )
+
+    st.stop()
+
+
+# Display knowledge base information
 st.caption(
-    f"Knowledge base: {collection.count()} indexed chunks"
+    f"Knowledge base: {indexed_chunks} indexed chunks"
 )
 
 st.divider()
@@ -66,7 +167,9 @@ if submitted:
 
     else:
 
-        with st.spinner("Searching notes and generating answer..."):
+        with st.spinner(
+            "Searching notes and generating answer..."
+        ):
 
             try:
 
@@ -80,10 +183,15 @@ if submitted:
 
                 st.error(
                     "Unable to generate an answer. "
-                    "Please check your connection or try again later."
+                    "Please check your connection or "
+                    "try again later."
                 )
 
-                print("Error:", type(e).__name__, str(e))
+                print(
+                    "Error:",
+                    type(e).__name__,
+                    str(e)
+                )
 
 
 # Display generated answer

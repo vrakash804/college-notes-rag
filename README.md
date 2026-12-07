@@ -204,36 +204,23 @@ Users can expand the Sources section to inspect the retrieved academic content.
 
 ## Project Structure
 
-    college-notes-rag/
-    |
-    |-- .streamlit/
-    |   |-- config.toml
-    |
-    |-- data/
-    |   |-- Academic PDF documents
-    |
-    |-- chroma_db/
-    |   |-- Persistent vector database
-    |
-    |-- screenshots/
-    |   |-- app-demo.png
-    |
-    |-- venv/
-    |-- .env
-    |-- .gitignore
-    |
-    |-- load.py
-    |-- chunk.py
-    |-- embed.py
-    |-- store.py
-    |-- search.py
-    |-- ask.py
-    |-- app.py
-    |-- check_models.py
-    |
-    |-- requirements.txt
-    |-- README.md
-    |-- TROUBLESHOOTING.md
+college-notes-rag/
+├── app.py
+├── ask.py
+├── load.py
+├── chunk.py
+├── embed.py
+├── store.py
+├── search.py
+├── test_pipeline.py
+├── check_models.py
+├── .env.example
+├── .gitignore
+├── requirements.txt
+├── README.md
+├── TROUBLESHOOTING.md
+└── screenshots/
+    └── app-demo.png
 
 ### File Responsibilities
 
