@@ -1,35 +1,56 @@
 
+import hashlib
 import unicodedata
 from pathlib import Path
 from pypdf import PdfReader
 
 
-def load_pdfs():
+def get_document_id(pdf_path):
+    return hashlib.sha256(
+        Path(pdf_path).read_bytes()
+    ).hexdigest()
+
+
+def load_pdfs(pdf_path=None):
 
     data_folder = Path(__file__).parent / "data"
 
-    # Check if the data folder exists
-    if not data_folder.is_dir():
-        raise FileNotFoundError(
-            "The data folder is missing. "
-            "Create a data folder and add PDF documents."
-        )
+    # Load a specific PDF
+    if pdf_path is not None:
 
-    # Find PDF documents
-    pdf_files = sorted(data_folder.glob("*.pdf"))
+        pdf_path = Path(pdf_path)
 
-    # Check if the folder contains PDFs
-    if not pdf_files:
-        raise ValueError(
-            "No PDF documents found in the data folder. "
-            "Please add academic PDF files."
-        )
+        if not pdf_path.is_file():
+            raise FileNotFoundError(
+                f"PDF not found: {pdf_path}"
+            )
+
+        if pdf_path.suffix.lower() != ".pdf":
+            raise ValueError("Only PDF files are supported.")
+
+        pdf_files = [pdf_path]
+
+    # Load all PDFs
+    else:
+
+        if not data_folder.is_dir():
+            raise FileNotFoundError(
+                "The data folder is missing."
+            )
+
+        pdf_files = sorted(data_folder.glob("*.pdf"))
+
+        if not pdf_files:
+            raise ValueError(
+                "No PDF documents found in the data folder."
+            )
 
     documents = []
 
     # Extract text from PDFs
     for pdf in pdf_files:
 
+        document_id = get_document_id(pdf)
         reader = PdfReader(pdf)
 
         for page_number, page in enumerate(
@@ -45,11 +66,11 @@ def load_pdfs():
                     "text": text,
                     "metadata": {
                         "filename": pdf.name,
-                        "page": page_number
+                        "page": page_number,
+                        "document_id": document_id
                     }
                 })
 
-    # Check if readable text was extracted
     if not documents:
         raise ValueError(
             "No readable PDF text found. "

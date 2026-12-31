@@ -584,5 +584,48 @@ GitHub: [vrakash804](https://github.com/vrakash804)
 ## Project Status
 
 Under active development as a practical AI engineering project focused on Retrieval-Augmented Generation, Natural Language Processing and academic assistance.
+## Dynamic PDF Upload and Indexing
 
+The application supports uploading and indexing academic PDF documents directly through the Streamlit interface.
+
+### Features
+
+- PDF upload through the sidebar.
+- Maximum file size of 20 MB.
+- PDF file signature validation.
+- SHA-256-based document identification.
+- Automatic text extraction and chunking.
+- Cached Sentence Transformer embedding model.
+- Incremental indexing using ChromaDB.
+- Duplicate document detection.
+- Multiple PDF retrieval.
+- Real-time knowledge base statistics.
+- AI-generated answers with filename and page-level citations.
+
+### How to Upload Notes
+
+1. Launch the Streamlit application.
+2. Select a PDF using the sidebar uploader.
+3. Click **Upload & Index**.
+4. Wait for automatic processing.
+5. Ask questions related to the uploaded notes.
+6. Expand the Sources section to verify references.
+
+### Automated Testing
+
+Run the test suite:
+
+```bash
+python -m unittest test_pipeline.py -v
+```
+
+The project includes eight automated tests covering semantic retrieval, source metadata, document hashing, document IDs, input validation, missing API keys, unsupported-response handling and API retry behaviour.
+
+Gemini API responses are mocked during automated testing to reduce dependency on external service availability.
+
+**Latest test result:** 8/8 tests passed.
+
+### Data Privacy
+
+API credentials, uploaded academic PDFs, local vector databases and database backups are excluded from version control through `.gitignore`.
 The core RAG pipeline and interactive web interface have been implemented successfully. Further evaluation and reliability improvements are in progress.

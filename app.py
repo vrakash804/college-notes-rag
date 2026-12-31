@@ -1,6 +1,13 @@
 
+import hashlib
 import streamlit as st
+
 from pathlib import Path
+from store import (
+    store_vectors,
+    get_collection,
+    is_document_indexed
+)
 
 
 # Page configuration
@@ -23,86 +30,199 @@ st.caption(
 BASE_DIR = Path(__file__).parent
 
 data_folder = BASE_DIR / "data"
-db_path = BASE_DIR / "chroma_db"
+
+# Create data folder if it does not exist
+data_folder.mkdir(parents=True, exist_ok=True)
+
+MAX_FILE_SIZE = 20 * 1024 * 1024
 
 
-# Check if data folder exists
-if not data_folder.is_dir():
+# Initialize vector database
+try:
 
-    st.error("The data folder is missing.")
+    collection = get_collection()
+
+except Exception as e:
+
+    st.error("Unable to initialize the vector database.")
+
+    print("Database error:", type(e).__name__, str(e))
+
+    st.stop()
+
+
+# Sidebar - PDF upload
+with st.sidebar:
+
+    st.header("📚 Upload Notes")
+
+    st.caption(
+        "Upload academic PDFs to your knowledge base."
+    )
+
+    uploaded_file = st.file_uploader(
+        "Choose a PDF file",
+        type=["pdf"],
+        accept_multiple_files=False
+    )
+
+    if uploaded_file is not None:
+
+        st.write("Filename:", uploaded_file.name)
+
+        st.write(
+            f"Size: {uploaded_file.size / (1024 * 1024):.2f} MB"
+        )
+
+        if st.button(
+            "Upload & Index",
+            type="primary",
+            use_container_width=True
+        ):
+
+            file_bytes = uploaded_file.getvalue()
+
+            if len(file_bytes) > MAX_FILE_SIZE:
+
+                st.error("Maximum file size is 20 MB.")
+
+            elif not file_bytes.startswith(b"%PDF-"):
+
+                st.error("Invalid PDF file.")
+
+            else:
+
+                document_id = hashlib.sha256(
+                    file_bytes
+                ).hexdigest()
+
+                try:
+
+                    if is_document_indexed(document_id):
+
+                        st.warning(
+                            "This PDF is already indexed."
+                        )
+
+                    else:
+
+                        # Prevent unsafe file paths
+                        filename = Path(
+                            uploaded_file.name
+                        ).name
+
+                        pdf_path = data_folder / filename
+
+                        # Prevent overwriting existing PDFs
+                        if pdf_path.exists():
+
+                            existing_hash = hashlib.sha256(
+                                pdf_path.read_bytes()
+                            ).hexdigest()
+
+                            if existing_hash != document_id:
+
+                                pdf_path = data_folder / (
+                                    f"{Path(filename).stem}_"
+                                    f"{document_id[:12]}.pdf"
+                                )
+
+                        # Save uploaded PDF
+                        if not pdf_path.exists():
+
+                            pdf_path.write_bytes(file_bytes)
+
+                        # Automatically index PDF
+                        with st.spinner(
+                            "Processing PDF and generating embeddings..."
+                        ):
+
+                            added_chunks = store_vectors(
+                                pdf_path
+                            )
+
+                        if added_chunks > 0:
+
+                            st.success(
+                                "PDF indexed successfully!"
+                            )
+
+                            st.write(
+                                f"Chunks added: {added_chunks}"
+                            )
+
+                        else:
+
+                            st.info(
+                                "No new chunks were added."
+                            )
+
+                except Exception as e:
+
+                    st.error("Unable to process the PDF.")
+
+                    print(
+                        "Upload error:",
+                        type(e).__name__,
+                        str(e)
+                    )
+
+
+    st.divider()
+
+    # Display knowledge base information
+    st.subheader("Knowledge Base")
+
+    pdf_files = sorted(data_folder.glob("*.pdf"))
+
+    st.metric(
+        "Saved PDFs",
+        len(pdf_files)
+    )
+
+    st.metric(
+        "Indexed Chunks",
+        collection.count()
+    )
+
+    if pdf_files:
+
+        with st.expander("Saved Documents"):
+
+            for pdf in pdf_files:
+
+                st.write(f"📄 {pdf.name}")
+
+
+# Get current indexed chunk count
+indexed_chunks = collection.count()
+
+
+# Check whether knowledge base is empty
+if indexed_chunks == 0:
 
     st.info(
-        "Create a folder named 'data' in the project "
-        "directory and add your academic PDF documents."
+        "Upload a PDF using the sidebar "
+        "to start asking questions."
     )
 
     st.stop()
 
 
-# Check if PDF documents exist
-if not any(data_folder.glob("*.pdf")):
-
-    st.warning("No PDF documents found.")
-
-    st.info(
-        "Add your academic PDF documents to the data folder "
-        "and run the indexing command."
-    )
-
-    st.code("python store.py", language="bash")
-
-    st.stop()
-
-
-# Check if vector database exists
-if not db_path.is_dir():
-
-    st.error("Vector database not found.")
-
-    st.info(
-        "Generate embeddings and create the vector "
-        "database using the following command."
-    )
-
-    st.code("python store.py", language="bash")
-
-    st.stop()
-
-
-# Initialize backend safely
+# Initialize question-answering backend
 try:
 
     from ask import answer_question, client
-    from search import collection
-
-    indexed_chunks = collection.count()
 
 except Exception as e:
 
     st.error("Unable to initialize the RAG backend.")
 
-    st.info(
-        "Check your dependencies, embedding model "
-        "and vector database."
+    print(
+        "Backend error:",
+        type(e).__name__,
+        str(e)
     )
-
-    st.code("python store.py", language="bash")
-
-    print("Backend error:", type(e).__name__, str(e))
-
-    st.stop()
-
-
-# Check if database contains indexed chunks
-if indexed_chunks == 0:
-
-    st.warning("The vector database is empty.")
-
-    st.info(
-        "Run the indexing command to process your PDF notes."
-    )
-
-    st.code("python store.py", language="bash")
 
     st.stop()
 
@@ -130,12 +250,15 @@ st.divider()
 
 # Store answer between Streamlit reruns
 if "answer" not in st.session_state:
+
     st.session_state.answer = None
 
 if "sources" not in st.session_state:
+
     st.session_state.sources = []
 
 if "asked_question" not in st.session_state:
+
     st.session_state.asked_question = ""
 
 
@@ -173,7 +296,9 @@ if submitted:
 
             try:
 
-                answer, sources = answer_question(question)
+                answer, sources = answer_question(
+                    question
+                )
 
                 st.session_state.answer = answer
                 st.session_state.sources = sources
@@ -205,18 +330,21 @@ if st.session_state.answer is not None:
 
     st.markdown(st.session_state.answer)
 
-    # Display sources only when available
     if st.session_state.sources:
 
         with st.expander("Sources"):
 
             for i, (filename, page, text) in enumerate(
-                st.session_state.sources, start=1
+                st.session_state.sources,
+                start=1
             ):
 
                 st.markdown(f"**[{i}] {filename}**")
+
                 st.caption(f"Page {page}")
+
                 st.text(text)
+
                 st.divider()
 
 
