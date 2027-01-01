@@ -1,11 +1,76 @@
 
 import hashlib
+import re
 import unicodedata
 from pathlib import Path
 from pypdf import PdfReader
 
 
+def clean_text(text):
+    """
+    Clean extracted PDF text while preserving
+    meaningful academic content and structure.
+    """
+
+    if not text:
+        return ""
+
+    # Normalize Unicode ligatures
+    text = unicodedata.normalize("NFKC", text)
+
+    # Correct verified PDF extraction artifacts
+    replacements = {
+        "diƯerent": "different",
+        "diƯerence": "difference",
+        "diƯerences": "differences",
+        "oƯer": "offer",
+        "oƯers": "offers",
+        "eƯect": "effect",
+        "eƯective": "effective",
+        "eƯiciency": "efficiency",
+        "suƯicient": "sufficient",
+        "\u00ad": "",
+        "\u200b": "",
+        "\ufeff": "",
+        "\u00a0": " "
+    }
+
+    for old, new in replacements.items():
+        text = text.replace(old, new)
+
+    # Normalize line endings
+    text = text.replace("\r\n", "\n")
+    text = text.replace("\r", "\n")
+
+    # Repair known broken words
+    word_patterns = {
+        r"\bpercep-\s*\n?\s*tron\b": "perceptron",
+        r"\bneu-\s*\n?\s*ron\b": "neuron",
+        r"\bnet-\s*\n?\s*work\b": "network",
+        r"\bneuralnetwork\b": "neural network",
+        r"\blinearlyseparable\b": "linearly separable",
+        r"\bisa neural network\b": "is a neural network",
+        r"\bwithadjustable\b": "with adjustable",
+        r"\bovercomethe\b": "overcome the"
+    }
+
+    for pattern, replacement in word_patterns.items():
+        text = re.sub(pattern, replacement, text)
+
+    # Normalize horizontal whitespace
+    text = re.sub(r"[ \t]+", " ", text)
+
+    # Remove whitespace around line breaks
+    text = re.sub(r" *\n *", "\n", text)
+
+    # Preserve paragraphs while removing excess blank lines
+    text = re.sub(r"\n{3,}", "\n\n", text)
+
+    return text.strip()
+
+
 def get_document_id(pdf_path):
+
     return hashlib.sha256(
         Path(pdf_path).read_bytes()
     ).hexdigest()
@@ -26,7 +91,9 @@ def load_pdfs(pdf_path=None):
             )
 
         if pdf_path.suffix.lower() != ".pdf":
-            raise ValueError("Only PDF files are supported.")
+            raise ValueError(
+                "Only PDF files are supported."
+            )
 
         pdf_files = [pdf_path]
 
@@ -47,7 +114,7 @@ def load_pdfs(pdf_path=None):
 
     documents = []
 
-    # Extract text from PDFs
+    # Extract and clean PDF text
     for pdf in pdf_files:
 
         document_id = get_document_id(pdf)
@@ -57,10 +124,11 @@ def load_pdfs(pdf_path=None):
             reader.pages, start=1
         ):
 
-            text = page.extract_text() or ""
-            text = unicodedata.normalize("NFKC", text)
+            raw_text = page.extract_text() or ""
 
-            if text.strip():
+            text = clean_text(raw_text)
+
+            if text:
 
                 documents.append({
                     "text": text,
@@ -86,10 +154,12 @@ if __name__ == "__main__":
 
         documents = load_pdfs()
 
+        print("PDF text extraction completed.")
         print("Total readable pages:", len(documents))
         print("Metadata:", documents[0]["metadata"])
-        print("First 200 characters:")
-        print(documents[0]["text"][:200])
+
+        print("\nFirst 500 cleaned characters:")
+        print(documents[0]["text"][:500])
 
     except (FileNotFoundError, ValueError) as e:
 

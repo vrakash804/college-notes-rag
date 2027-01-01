@@ -1,0 +1,514 @@
+{
+    "configuration": {
+        "top_k": 5,
+        "retrieval": "Semantic + BM25 + RRF"
+    },
+    "metrics": {
+        "total_tests": 15,
+        "passed_tests": 15,
+        "failed_tests": 0,
+        "overall_pass_rate": 1.0,
+        "decision_accuracy": 1.0,
+        "acceptance_rate": 1.0,
+        "rejection_rate": 1.0,
+        "module_hit_rate_at_5": 1.0,
+        "module_mrr_at_5": 1.0,
+        "average_top_similarity": 0.6599467606170184,
+        "average_latency_seconds": 0.5551092666651433
+    },
+    "results": [
+        {
+            "question": "What is a neural network?",
+            "expected_module": "Module 1",
+            "expected_retrieval": true,
+            "actual_retrieval": true,
+            "decision_correct": true,
+            "source_hit": true,
+            "reciprocal_rank": 1.0,
+            "top_similarity": 0.8636383559617686,
+            "latency_seconds": 1.136753399972804,
+            "passed": true,
+            "sources": [
+                {
+                    "rank": 1,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 1,
+                    "similarity": 0.8636383559617686
+                },
+                {
+                    "rank": 2,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 2,
+                    "similarity": 0.6882994207444082
+                },
+                {
+                    "rank": 3,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 4,
+                    "similarity": 0.6373023690648918
+                },
+                {
+                    "rank": 4,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 3,
+                    "similarity": 0.6086802983439075
+                },
+                {
+                    "rank": 5,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 7,
+                    "similarity": 0.6511013999653328
+                }
+            ]
+        },
+        {
+            "question": "Explain the benefits of neural networks.",
+            "expected_module": "Module 1",
+            "expected_retrieval": true,
+            "actual_retrieval": true,
+            "decision_correct": true,
+            "source_hit": true,
+            "reciprocal_rank": 1.0,
+            "top_similarity": 0.5956459013592805,
+            "latency_seconds": 0.6001149999210611,
+            "passed": true,
+            "sources": [
+                {
+                    "rank": 1,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 3,
+                    "similarity": 0.5956459013592805
+                },
+                {
+                    "rank": 2,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 3,
+                    "similarity": 0.6015403301448972
+                },
+                {
+                    "rank": 3,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 1,
+                    "similarity": 0.596075297589165
+                },
+                {
+                    "rank": 4,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 4,
+                    "similarity": 0.6269527487131573
+                },
+                {
+                    "rank": 5,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 4,
+                    "similarity": 0.5973958357638662
+                }
+            ]
+        },
+        {
+            "question": "How does the human brain differ from a digital computer?",
+            "expected_module": "Module 1",
+            "expected_retrieval": true,
+            "actual_retrieval": true,
+            "decision_correct": true,
+            "source_hit": true,
+            "reciprocal_rank": 1.0,
+            "top_similarity": 0.5411816337557359,
+            "latency_seconds": 0.5809426999185234,
+            "passed": true,
+            "sources": [
+                {
+                    "rank": 1,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 1,
+                    "similarity": 0.5411816337557359
+                },
+                {
+                    "rank": 2,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 1,
+                    "similarity": 0.5498217131022087
+                },
+                {
+                    "rank": 3,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 16,
+                    "similarity": 0.4840981067999735
+                },
+                {
+                    "rank": 4,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 4,
+                    "similarity": 0.4927938992576492
+                },
+                {
+                    "rank": 5,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 2,
+                    "similarity": 0.4702685827373966
+                }
+            ]
+        },
+        {
+            "question": "Explain the nonlinearity property of neural networks.",
+            "expected_module": "Module 1",
+            "expected_retrieval": true,
+            "actual_retrieval": true,
+            "decision_correct": true,
+            "source_hit": true,
+            "reciprocal_rank": 1.0,
+            "top_similarity": 0.8054376608155739,
+            "latency_seconds": 0.7544730000663549,
+            "passed": true,
+            "sources": [
+                {
+                    "rank": 1,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 4,
+                    "similarity": 0.8054376608155739
+                },
+                {
+                    "rank": 2,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 1,
+                    "similarity": 0.5570225380096576
+                },
+                {
+                    "rank": 3,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 13,
+                    "similarity": 0.6410416844602181
+                },
+                {
+                    "rank": 4,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 7,
+                    "similarity": 0.5432724249700027
+                },
+                {
+                    "rank": 5,
+                    "filename": "BCA701_DL_Module 1 notes.pdf",
+                    "page": 3,
+                    "similarity": 0.5186688662319454
+                }
+            ]
+        },
+        {
+            "question": "What is a multilayer perceptron?",
+            "expected_module": "Module 2",
+            "expected_retrieval": true,
+            "actual_retrieval": true,
+            "decision_correct": true,
+            "source_hit": true,
+            "reciprocal_rank": 1.0,
+            "top_similarity": 0.7542624428339424,
+            "latency_seconds": 0.6706955999834463,
+            "passed": true,
+            "sources": [
+                {
+                    "rank": 1,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 2,
+                    "similarity": 0.7542624428339424
+                },
+                {
+                    "rank": 2,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 3,
+                    "similarity": 0.6896494831493505
+                },
+                {
+                    "rank": 3,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 1,
+                    "similarity": 0.6211671599958799
+                },
+                {
+                    "rank": 4,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 4,
+                    "similarity": 0.6546703502650864
+                },
+                {
+                    "rank": 5,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 1,
+                    "similarity": 0.6384991285392904
+                }
+            ]
+        },
+        {
+            "question": "Explain the backpropagation algorithm.",
+            "expected_module": "Module 2",
+            "expected_retrieval": true,
+            "actual_retrieval": true,
+            "decision_correct": true,
+            "source_hit": true,
+            "reciprocal_rank": 1.0,
+            "top_similarity": 0.5962422863911656,
+            "latency_seconds": 0.6787596000358462,
+            "passed": true,
+            "sources": [
+                {
+                    "rank": 1,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 1,
+                    "similarity": 0.5962422863911656
+                },
+                {
+                    "rank": 2,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 17,
+                    "similarity": 0.5905131963698096
+                },
+                {
+                    "rank": 3,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 16,
+                    "similarity": 0.5855958735719429
+                },
+                {
+                    "rank": 4,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 28,
+                    "similarity": 0.6756351420553133
+                },
+                {
+                    "rank": 5,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 2,
+                    "similarity": 0.6075699964535712
+                }
+            ]
+        },
+        {
+            "question": "What is the role of hidden neurons?",
+            "expected_module": "Module 2",
+            "expected_retrieval": true,
+            "actual_retrieval": true,
+            "decision_correct": true,
+            "source_hit": true,
+            "reciprocal_rank": 1.0,
+            "top_similarity": 0.6405051261086138,
+            "latency_seconds": 0.25842979992739856,
+            "passed": true,
+            "sources": [
+                {
+                    "rank": 1,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 4,
+                    "similarity": 0.6405051261086138
+                },
+                {
+                    "rank": 2,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 3,
+                    "similarity": 0.5796252884754016
+                },
+                {
+                    "rank": 3,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 1,
+                    "similarity": 0.6210816607879566
+                },
+                {
+                    "rank": 4,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 21,
+                    "similarity": 0.5482137203573003
+                },
+                {
+                    "rank": 5,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 21,
+                    "similarity": 0.4993497659325926
+                }
+            ]
+        },
+        {
+            "question": "Explain momentum in backpropagation.",
+            "expected_module": "Module 2",
+            "expected_retrieval": true,
+            "actual_retrieval": true,
+            "decision_correct": true,
+            "source_hit": true,
+            "reciprocal_rank": 1.0,
+            "top_similarity": 0.5582448488991165,
+            "latency_seconds": 0.4662161000305787,
+            "passed": true,
+            "sources": [
+                {
+                    "rank": 1,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 16,
+                    "similarity": 0.5582448488991165
+                },
+                {
+                    "rank": 2,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 15,
+                    "similarity": 0.5313761533424809
+                },
+                {
+                    "rank": 3,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 15,
+                    "similarity": 0.4836435038026682
+                },
+                {
+                    "rank": 4,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 19,
+                    "similarity": 0.48434470821361875
+                },
+                {
+                    "rank": 5,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 19,
+                    "similarity": 0.477310822244966
+                }
+            ]
+        },
+        {
+            "question": "What is the credit assignment problem?",
+            "expected_module": "Module 2",
+            "expected_retrieval": true,
+            "actual_retrieval": true,
+            "decision_correct": true,
+            "source_hit": true,
+            "reciprocal_rank": 1.0,
+            "top_similarity": 0.567527380104675,
+            "latency_seconds": 1.434442300000228,
+            "passed": true,
+            "sources": [
+                {
+                    "rank": 1,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 4,
+                    "similarity": 0.567527380104675
+                },
+                {
+                    "rank": 2,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 9,
+                    "similarity": 0.5010990219127202
+                },
+                {
+                    "rank": 3,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 4,
+                    "similarity": 0.485693971503825
+                }
+            ]
+        },
+        {
+            "question": "Explain the initialization of synaptic weights.",
+            "expected_module": "Module 2",
+            "expected_retrieval": true,
+            "actual_retrieval": true,
+            "decision_correct": true,
+            "source_hit": true,
+            "reciprocal_rank": 1.0,
+            "top_similarity": 0.6767819699403115,
+            "latency_seconds": 0.42345430003479123,
+            "passed": true,
+            "sources": [
+                {
+                    "rank": 1,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 26,
+                    "similarity": 0.6767819699403115
+                },
+                {
+                    "rank": 2,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 26,
+                    "similarity": 0.6649793756832614
+                },
+                {
+                    "rank": 3,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 16,
+                    "similarity": 0.5690907685669246
+                },
+                {
+                    "rank": 4,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 27,
+                    "similarity": 0.6251938581812656
+                },
+                {
+                    "rank": 5,
+                    "filename": "BCA701_Deep Learning_Module 2_Notes.pdf",
+                    "page": 27,
+                    "similarity": 0.6003996558598346
+                }
+            ]
+        },
+        {
+            "question": "What is the capital of Japan?",
+            "expected_module": null,
+            "expected_retrieval": false,
+            "actual_retrieval": false,
+            "decision_correct": true,
+            "source_hit": false,
+            "reciprocal_rank": 0.0,
+            "top_similarity": null,
+            "latency_seconds": 0.37221499998122454,
+            "passed": true,
+            "sources": []
+        },
+        {
+            "question": "How to cook biryani?",
+            "expected_module": null,
+            "expected_retrieval": false,
+            "actual_retrieval": false,
+            "decision_correct": true,
+            "source_hit": false,
+            "reciprocal_rank": 0.0,
+            "top_similarity": null,
+            "latency_seconds": 0.3258014000020921,
+            "passed": true,
+            "sources": []
+        },
+        {
+            "question": "Who won the FIFA World Cup in 2022?",
+            "expected_module": null,
+            "expected_retrieval": false,
+            "actual_retrieval": false,
+            "decision_correct": true,
+            "source_hit": false,
+            "reciprocal_rank": 0.0,
+            "top_similarity": null,
+            "latency_seconds": 0.19875520002096891,
+            "passed": true,
+            "sources": []
+        },
+        {
+            "question": "What are the tourist attractions in Paris?",
+            "expected_module": null,
+            "expected_retrieval": false,
+            "actual_retrieval": false,
+            "decision_correct": true,
+            "source_hit": false,
+            "reciprocal_rank": 0.0,
+            "top_similarity": null,
+            "latency_seconds": 0.23208049999084324,
+            "passed": true,
+            "sources": []
+        },
+        {
+            "question": "How do I bake a chocolate cake?",
+            "expected_module": null,
+            "expected_retrieval": false,
+            "actual_retrieval": false,
+            "decision_correct": true,
+            "source_hit": false,
+            "reciprocal_rank": 0.0,
+            "top_similarity": null,
+            "latency_seconds": 0.19350510009098798,
+            "passed": true,
+            "sources": []
+        }
+    ]
+}

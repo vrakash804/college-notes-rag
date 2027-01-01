@@ -235,3 +235,15 @@ __marimo__/
 .env
 .env.*
 !.env.example
+# Local database backups
+/chroma_db_day8_backup/
+
+# Local evaluation output
+/chunk_results.txt
+# Local development diagnostic scripts
+/chunk_retrieval_test.py
+/chunk_test.py
+/inspect_database.py
+/retrieval_test.py
+/upload_test.py
+/verify_pdf.py

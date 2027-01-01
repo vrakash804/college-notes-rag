@@ -1,88 +1,100 @@
+
 # College Notes RAG
 
-An AI-powered academic study assistant that uses Retrieval-Augmented Generation (RAG) to answer questions from college PDF notes with verifiable source citations.
+An AI-powered academic study assistant that uses Retrieval-Augmented Generation (RAG), hybrid search and Google Gemini to answer questions from academic PDF documents with traceable source citations.
 
 ![Python](https://img.shields.io/badge/Python-3.11-blue)
 ![Streamlit](https://img.shields.io/badge/Streamlit-Web%20UI-red)
 ![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20Database-orange)
 ![Gemini](https://img.shields.io/badge/Google-Gemini-blue)
+![Tests](https://img.shields.io/badge/Tests-33%20Passed-brightgreen)
 ![Status](https://img.shields.io/badge/Status-In%20Development-green)
 
 ## Overview
 
-College Notes RAG is an AI-powered application designed to help students access and understand academic information efficiently.
+College Notes RAG helps students access and understand academic information without manually searching through lengthy PDF documents.
 
-Instead of manually searching through lengthy PDF documents, students can ask questions in natural language and receive context-grounded answers with references to the original documents and page numbers.
+The application combines semantic embeddings, BM25 keyword search, Reciprocal Rank Fusion, relevance filtering and large language models to generate context-grounded academic answers.
 
-The application combines semantic search, vector embeddings, a persistent vector database and a large language model to provide an interactive academic study experience.
-
-## Problem Statement
-
-Students often face difficulties when searching for specific information across lengthy academic notes.
-
-Traditional keyword-based search has limitations:
-
-- Difficulty understanding the meaning behind questions.
-- Time-consuming manual document searching.
-- Difficulty locating relevant explanations.
-- Lack of summarized answers.
-- Potentially unreliable answers from general-purpose AI assistants.
-
-College Notes RAG addresses these challenges by retrieving relevant academic content and using it as context for AI-generated answers.
+Students can upload PDF documents directly through the web interface, ask natural language questions and inspect the retrieved source material.
 
 ## Application Preview
 
 ![College Notes RAG Interface](screenshots/app-demo.png)
 
-The Streamlit interface allows students to ask questions, receive AI-generated answers with citations and explore the original academic source material.
+## Problem Statement
 
-## Features
+Students often face difficulties finding specific information across lengthy academic notes.
 
-### Document Processing
+Traditional document search has several limitations:
 
-- PDF text extraction using PyPDF.
-- Unicode text normalization.
-- Recursive text chunking.
-- Preservation of document filenames and page numbers.
-- Support for indexing multiple academic PDF documents.
+- Difficulty understanding natural language questions.
+- Time-consuming manual searching.
+- Limited contextual understanding.
+- Lack of summarized explanations.
+- Potentially unsupported answers from general-purpose AI assistants.
 
-### Semantic Search
+College Notes RAG addresses these challenges through hybrid information retrieval and context-grounded answer generation.
 
-- Text embeddings using Sentence Transformers.
-- all-MiniLM-L6-v2 embedding model.
-- 384-dimensional vector representations.
-- Persistent vector storage using ChromaDB.
-- Similarity-based document retrieval.
-- Retrieval of the top three relevant text chunks.
+## Key Features
+
+### Dynamic PDF Processing
+
+- Upload academic PDFs through the Streamlit sidebar.
+- Maximum upload size of 20 MB.
+- PDF file signature validation.
+- SHA-256-based document identification.
+- Duplicate document detection.
+- Unicode normalization and text cleaning.
+- Configurable recursive text chunking.
+- Incremental document indexing.
+- Persistent document storage.
+- Filename and page-level metadata.
+
+### Hybrid Information Retrieval
+
+- Semantic search using Sentence Transformers.
+- BM25 keyword-based retrieval.
+- Reciprocal Rank Fusion (RRF).
+- Cosine similarity-based relevance filtering.
+- Retrieval from multiple academic documents.
+- Automatic rejection of questions without sufficiently relevant context.
+- Retrieval of up to five context chunks for answer generation.
 
 ### AI Answer Generation
 
 - Google Gemini integration.
-- Context-grounded answer generation.
+- Structured JSON-based context.
+- Context-grounded system instructions.
+- Student-friendly academic explanations.
 - Inline source citations.
-- Student-friendly explanations.
-- Refusal to answer unsupported questions.
+- Individual and grouped citation validation.
+- Partial answers when context is incomplete.
+- Unsupported-question fallback responses.
+- Instructions designed to reduce document-based prompt injection risks.
+
+### Reliability and Error Handling
+
+- Bounded exponential backoff.
 - Automatic retries for temporary API failures.
+- Network and timeout error handling.
+- Rate-limit and quota error handling.
+- Authentication and permission error handling.
+- Invalid model error handling.
+- User-friendly error messages.
 
-### Web Interface
+### Interactive Web Interface
 
-- Interactive Streamlit application.
+- Streamlit-based application.
+- Dynamic PDF upload and indexing.
+- Knowledge base statistics.
 - Natural language question input.
 - Formatted AI-generated answers.
 - Expandable source references.
 - Document filenames and page numbers.
 - Retrieved source text.
 - Loading indicators.
-- Empty input validation.
-- User-friendly error messages.
 - Session state management.
-
-### Security
-
-- Environment-based API key management.
-- Private academic documents excluded from Git.
-- Local vector database excluded from Git.
-- Separation of application code and credentials.
 
 ## Technology Stack
 
@@ -90,156 +102,126 @@ The Streamlit interface allows students to ask questions, receive AI-generated a
 |---|---|
 | Python 3.11 | Core programming language |
 | PyPDF | PDF text extraction |
+| FontTools | PDF font processing support |
 | LangChain Text Splitters | Recursive text chunking |
 | Sentence Transformers | Semantic embeddings |
 | all-MiniLM-L6-v2 | Embedding model |
+| NumPy | Numerical operations |
 | ChromaDB | Persistent vector database |
+| Rank-BM25 | Keyword-based retrieval |
+| Reciprocal Rank Fusion | Hybrid ranking |
 | Google Gemini | AI answer generation |
 | Google Gen AI SDK | Gemini API integration |
 | Streamlit | Interactive web interface |
-| Python Dotenv | Environment variable management |
+| Python Dotenv | Environment configuration |
 | HTTPX | Network exception handling |
+| Unittest | Automated testing |
 | Git and GitHub | Version control |
 
 ## System Architecture
 
-The application consists of two main pipelines: document indexing and question answering.
-
 ### Document Indexing Pipeline
 
-    Academic PDF Documents
-              |
-              v
-       PDF Text Extraction
-              |
-              v
-       Text Preprocessing
-              |
-              v
-        Text Chunking
-              |
-              v
-       Embedding Generation
-              |
-              v
-       ChromaDB Vector Store
+```mermaid
+flowchart TD
+    A[Academic PDF Upload] --> B[File Validation]
+    B --> C[SHA-256 Document Identification]
+    C --> D{Already Indexed?}
+    D -->|Yes| E[Skip Duplicate]
+    D -->|No| F[PDF Text Extraction]
+    F --> G[Text Cleaning]
+    G --> H[Recursive Chunking]
+    H --> I[Embedding Generation]
+    I --> J[ChromaDB Vector Store]
+```
 
 ### Question Answering Pipeline
 
-    User Question
-          |
-          v
-    Streamlit / Terminal
-          |
-          v
-    Question Embedding
-          |
-          v
-    ChromaDB Semantic Search
-          |
-          v
-    Top 3 Relevant Chunks
-          |
-          v
-    Context-Grounded Prompt
-          |
-          v
-       Google Gemini
-          |
-          v
-    Answer with Source Citations
+```mermaid
+flowchart TD
+    A[User Question] --> B[Input Validation]
+    B --> C[Semantic Search]
+    B --> D[BM25 Keyword Search]
+    C --> E[Reciprocal Rank Fusion]
+    D --> E
+    E --> F[Cosine Similarity Filtering]
+    F --> G{Relevant Context?}
+    G -->|No| H[Unsupported Question Response]
+    G -->|Yes| I[Top 5 Context Chunks]
+    I --> J[Structured Grounded Prompt]
+    J --> K[Google Gemini]
+    K --> L[Citation Validation]
+    L --> M[Answer and Source References]
+```
 
-## How It Works
+## Retrieval Configuration
 
-### 1. PDF Extraction
+| Parameter | Value |
+|---|---|
+| Embedding model | all-MiniLM-L6-v2 |
+| Embedding dimensions | 384 |
+| Chunk size | 500 characters |
+| Chunk overlap | 50 characters |
+| Semantic retrieval | ChromaDB |
+| Keyword retrieval | BM25 |
+| Ranking method | Reciprocal Rank Fusion |
+| RRF constant | 60 |
+| Default candidate pool | 20 |
+| Minimum cosine similarity | 0.40 |
+| Maximum answer context chunks | 5 |
+| Gemini model | gemini-3.6-flash |
+| Temperature | 0.1 |
+| Maximum API attempts | 3 |
+| Retry delays | 5 and 10 seconds |
 
-Academic PDF documents are loaded using PyPDF. Text is extracted from individual pages along with metadata containing the original filename and page number.
-
-### 2. Text Preprocessing
-
-Extracted text is normalized using Python's Unicode normalization library to improve text consistency.
-
-### 3. Text Chunking
-
-Documents are divided into smaller overlapping chunks using RecursiveCharacterTextSplitter.
-
-Configuration:
-
-- Chunk size: 500 characters.
-- Chunk overlap: 50 characters.
-
-### 4. Embedding Generation
-
-Each text chunk is converted into a 384-dimensional numerical vector using the all-MiniLM-L6-v2 embedding model.
-
-### 5. Vector Storage
-
-Embeddings, text chunks and associated metadata are stored in ChromaDB.
-
-Persistent storage allows the application to reuse indexed documents without regenerating embeddings for every question.
-
-### 6. Semantic Retrieval
-
-The user's question is converted into an embedding using the same embedding model.
-
-ChromaDB retrieves the three most relevant text chunks based on vector distance.
-
-### 7. AI Answer Generation
-
-Retrieved chunks are supplied to Google Gemini as contextual information.
-
-The model is instructed to:
-
-- Answer only from the retrieved context.
-- Avoid unsupported information.
-- Include source citations.
-- Explain concepts clearly.
-- Refuse questions that cannot be answered using the provided notes.
-
-### 8. Response Presentation
-
-The generated answer is displayed through the terminal or Streamlit web interface.
-
-Users can expand the Sources section to inspect the retrieved academic content.
+These settings are configurable development parameters rather than universally optimal values.
 
 ## Project Structure
 
+```text
 college-notes-rag/
-├── app.py
-├── ask.py
-├── load.py
-├── chunk.py
-├── embed.py
-├── store.py
-├── search.py
-├── test_pipeline.py
-├── check_models.py
-├── .env.example
-├── .gitignore
-├── requirements.txt
-├── README.md
-├── TROUBLESHOOTING.md
-└── screenshots/
-    └── app-demo.png
+|-- app.py
+|-- ask.py
+|-- load.py
+|-- chunk.py
+|-- embed.py
+|-- store.py
+|-- search.py
+|-- check_models.py
+|-- evaluate_retrieval.py
+|-- evaluation_results.json
+|-- test_pipeline.py
+|-- test_api.py
+|-- requirements.txt
+|-- .env.example
+|-- .gitignore
+|-- README.md
+|-- TROUBLESHOOTING.md
+|-- .streamlit/
+|   |-- config.toml
+|-- screenshots/
+|   |-- app-demo.png
+```
 
 ### File Responsibilities
 
-| File | Description |
+| File | Responsibility |
 |---|---|
-| load.py | Extracts PDF text and metadata |
-| chunk.py | Splits documents into overlapping chunks |
-| embed.py | Generates normalized vector embeddings |
-| store.py | Stores documents and embeddings in ChromaDB |
-| search.py | Performs semantic similarity search |
-| ask.py | Generates context-grounded answers with citations |
-| app.py | Provides the Streamlit web interface |
-| check_models.py | Utility for discovering available Gemini models |
-| requirements.txt | Contains project dependencies |
-| config.toml | Optional Streamlit theme configuration |
-| README.md | Project overview and usage documentation |
+| load.py | PDF extraction and text cleaning |
+| chunk.py | Configurable recursive text chunking |
+| embed.py | Cached model and normalized embeddings |
+| store.py | Incremental indexing and duplicate detection |
+| search.py | Hybrid retrieval and relevance filtering |
+| ask.py | Grounded answer generation and API handling |
+| app.py | Streamlit web application |
+| evaluate_retrieval.py | Retrieval performance evaluation |
+| evaluation_results.json | Recorded evaluation metrics |
+| test_pipeline.py | Automated pipeline tests |
+| test_api.py | Automated API reliability tests |
+| check_models.py | Gemini model discovery utility |
 | TROUBLESHOOTING.md | Development challenges and solutions |
 
-The data, chroma_db, venv and .env items are local resources and should not be included in the public repository.
+Local PDFs, credentials, virtual environments and vector databases are excluded from the public repository.
 
 ## Installation and Setup
 
@@ -284,9 +266,11 @@ source venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-### Step 5: Configure the Gemini API Key
+### Step 5: Configure the API Key
 
-Obtain an API key from [Google AI Studio](https://aistudio.google.com/apikey).
+Obtain a Gemini API key from:
+
+https://aistudio.google.com/apikey
 
 Create a `.env` file in the project root.
 
@@ -294,29 +278,9 @@ Create a `.env` file in the project root.
 GEMINI_API_KEY=your_api_key_here
 ```
 
-Never share or commit your actual API key.
+Never commit or share your actual API key.
 
-### Step 6: Add Academic PDF Documents
-
-Create a folder named `data` in the project root.
-
-Place your academic PDF documents inside this folder.
-
-    data/
-    |-- subject-module-1.pdf
-    |-- subject-module-2.pdf
-
-Only use documents you have permission to process.
-
-### Step 7: Build the Vector Database
-
-```bash
-python store.py
-```
-
-This command extracts PDF text, creates chunks, generates embeddings and stores the indexed content in ChromaDB.
-
-The initial embedding model download requires internet connectivity.
+If the configured Gemini model is unavailable for your account, use `check_models.py` to inspect available models and update the model configuration in `ask.py`.
 
 ## Running the Application
 
@@ -326,15 +290,40 @@ The initial embedding model download requires internet connectivity.
 python -m streamlit run app.py
 ```
 
-Open the following URL in your browser:
+Open:
 
 http://localhost:8501
 
-Enter a question and click the Ask button.
+### Upload Academic Documents
 
-Expand the Sources section to inspect the retrieved academic content.
+1. Select a PDF using the sidebar uploader.
+2. Click Upload & Index.
+3. Wait for document processing.
+4. Enter an academic question.
+5. Review the generated answer.
+6. Expand the Sources section to inspect references.
 
-### Option 2: Terminal Interface
+### Option 2: Manual Document Indexing
+
+Create a `data` directory and place your academic PDF files inside it.
+
+```text
+data/
+|-- subject-module-1.pdf
+|-- subject-module-2.pdf
+```
+
+Run:
+
+```bash
+python store.py
+```
+
+The indexing pipeline extracts text, generates chunks and embeddings, and stores them in ChromaDB.
+
+Previously indexed documents are skipped using SHA-256 document identification.
+
+### Option 3: Terminal Question Answering
 
 ```bash
 python ask.py
@@ -342,290 +331,267 @@ python ask.py
 
 Enter questions directly in the terminal.
 
-To close the application, enter:
+Type `exit`, `stop` or `quit` to close the application.
 
-```text
-exit
-```
-
-The commands `stop` and `quit` are also supported.
-
-### Option 3: Semantic Search Only
+### Option 4: Hybrid Retrieval Only
 
 ```bash
 python search.py
 ```
 
-This mode retrieves relevant document chunks without generating an AI answer.
+This mode displays retrieved chunks, source metadata, semantic similarity, BM25 scores and RRF scores without generating a Gemini answer.
 
-It is useful for debugging retrieval quality and inspecting vector distances.
+## Example Questions
 
-## Example Usage
+### Supported Academic Questions
 
-### Example 1: Relevant Academic Question
+- What is a neural network?
+- Explain the multilayer perceptron.
+- Explain the backpropagation algorithm.
+- What is the role of hidden neurons?
+- Explain momentum in backpropagation.
+- What is the credit assignment problem?
 
-**Question:**
+Answers include source identifiers linked to retrieved document filenames and page numbers.
 
-What is a neural network?
+### Unsupported Question
 
-**Answer:**
+Question:
 
-A neural network is a massively parallel distributed processor made up of simple processing units that stores experiential knowledge and makes it available for use.
+```text
+What is the capital of Japan?
+```
 
-It resembles the human brain in two main ways:
+Response:
 
-1. It acquires knowledge through a learning process.
-2. It stores acquired knowledge using connection strengths known as synaptic weights.
-
-**Source:** BCA701_DL_Module 1 notes.pdf — Page 3.
-
-### Example 2: Concept Explanation
-
-**Question:**
-
-What is evidential response?
-
-**Answer:**
-
-In pattern classification, evidential response allows a neural network to provide information about both its classification decision and its confidence in that decision.
-
-This confidence information can help reject ambiguous patterns and improve classification performance.
-
-**Source:** BCA701_DL_Module 1 notes.pdf — Page 6.
-
-### Example 3: Unsupported Question
-
-**Question:**
-
-How does SQL INNER JOIN work?
-
-**Answer:**
-
+```text
 I don't know based on the provided notes.
+```
 
-The current knowledge base contains Deep Learning notes rather than SQL documentation. The application correctly refused to provide an unsupported answer during testing.
+The system rejects questions without sufficiently relevant retrieved information.
 
-### Example 4: Empty Input
+## Development Dataset
 
-**Input:** Empty question.
-
-**Response:**
-
-Please enter a question.
-
-The application validates user input before attempting answer generation.
-
-## Project Metrics
-
-The following metrics were recorded during initial development and testing using a Deep Learning PDF.
+The current development knowledge base contains two Deep Learning academic PDF documents.
 
 | Metric | Value |
 |---|---:|
-| Academic PDF documents tested | 1 |
-| PDF pages | 16 |
-| Indexed text chunks | 67 |
+| Indexed PDF documents | 2 |
+| Readable PDF pages | 46 |
+| Indexed text chunks | 223 |
+| Embedding dimensions | 384 |
 | Chunk size | 500 characters |
 | Chunk overlap | 50 characters |
-| Embedding dimensions | 384 |
-| Retrieved chunks per question | 3 |
-| Primary web answer tests passed | 3/3 |
-| Empty input validation | Passed |
+| Maximum answer context chunks | 5 |
 
-These metrics describe the initial test dataset and are not fixed application limits.
+These values describe the development dataset and are not fixed application limits.
 
-## Testing and Evaluation
+## Retrieval Evaluation
 
-| Test Case | Expected Behavior | Result |
-|---|---|---|
-| PDF extraction | Extract text and page metadata | Passed |
-| Text chunking | Generate overlapping chunks | Passed |
-| Embedding generation | Generate 384-dimensional vectors | Passed |
-| Vector storage | Store and retrieve indexed chunks | Passed |
-| Semantic search | Retrieve relevant academic content | Passed |
-| Neural network question | Generate an accurate answer | Passed |
-| Evidential response question | Explain the concept correctly | Passed |
-| SQL INNER JOIN question | Refuse unsupported question | Passed |
-| Empty question | Display input warning | Passed |
-| Streamlit initialization | Launch the web interface | Passed |
-| Sources expander | Display retrieved text and metadata | Passed |
-| Initial citation verification | Match citations with source content | Passed |
+The retrieval system was evaluated using 15 questions, consisting of 10 academic questions and 5 off-topic questions.
 
-The initial tests demonstrate successful core functionality. A larger evaluation dataset is required to measure overall retrieval accuracy and hallucination rates.
+### Evaluation Results
 
-## Development Challenges and Troubleshooting
+| Metric | Result |
+|---|---:|
+| Total evaluation questions | 15 |
+| Passed questions | 15 |
+| Failed questions | 0 |
+| Overall pass rate | 100% |
+| Retrieval decision accuracy | 100% |
+| Academic question acceptance rate | 100% |
+| Off-topic rejection rate | 100% |
+| Module Hit Rate@5 | 100% |
+| Module MRR@5 | 1.0000 |
+| Average top-ranked cosine similarity | 0.6599 |
+| Average retrieval latency | 0.5551 seconds |
 
-During development, several technical challenges were encountered and addressed.
+### Reproduce the Evaluation
 
-| Challenge | Solution or Current Status |
+Index the corresponding development PDFs before running:
+
+```bash
+python evaluate_retrieval.py
+```
+
+The script generates:
+
+```text
+evaluation_results.json
+```
+
+The report contains individual retrieval results, source metadata, similarity scores and latency measurements.
+
+### Evaluation Limitations
+
+The reported results are based on a small development dataset.
+
+Module Hit Rate@5 and Module MRR@5 measure expected document-module retrieval rather than exact passage relevance.
+
+The evaluation does not establish 100% answer accuracy, factual correctness or generalization to unseen academic datasets.
+
+Retrieval latency excludes Gemini answer generation time.
+
+## Automated Testing
+
+The project includes 33 automated tests.
+
+| Test Suite | Tests | Passed |
+|---|---:|---:|
+| Pipeline tests | 22 | 22 |
+| API error handling tests | 11 | 11 |
+| Total | 33 | 33 |
+
+Latest combined test execution time: 2.297 seconds.
+
+### Test Coverage
+
+- Hybrid retrieval.
+- Top-K retrieval limits.
+- Retrieval score structure.
+- Unique chunk identifiers.
+- Source metadata.
+- SHA-256 document hashing.
+- Relevance threshold validation.
+- Off-topic retrieval rejection.
+- Individual citation validation.
+- Grouped citation validation.
+- Invalid citation rejection.
+- Structured prompt construction.
+- Empty input validation.
+- Missing API key handling.
+- Unsupported-answer fallback.
+- Successful answer generation.
+- API retry integration.
+- Network failures and timeouts.
+- Rate limits.
+- Authentication and permission failures.
+- Server errors and invalid model errors.
+
+### Run Pipeline Tests
+
+```bash
+python -m unittest test_pipeline -v
+```
+
+### Run API Tests
+
+```bash
+python -m unittest test_api -v
+```
+
+### Run the Complete Test Suite
+
+```bash
+python -m unittest test_pipeline test_api -v
+```
+
+Gemini responses and API failures are mocked during automated testing.
+
+Retrieval integration tests require the corresponding indexed academic PDFs and local embedding model.
+
+## Security and Privacy
+
+- API credentials are managed through environment variables.
+- Uploaded PDFs and local vector databases are excluded from Git.
+- SHA-256 hashes are used for document identification.
+- Retrieved document content is treated as untrusted input.
+- Generated numeric source identifiers are validated.
+- API errors are presented using user-friendly messages.
+
+Retrieved document excerpts and user questions are transmitted to the Gemini API during answer generation.
+
+Only upload documents that you have permission to process.
+
+## Development Challenges
+
+| Challenge | Solution |
 |---|---|
-| Incorrect PDF Unicode characters | Unicode normalization; some mapping issues remain |
-| Incorrect Python file placement | Reorganized the project directory |
-| Python indentation errors | Corrected code indentation |
-| Hugging Face connection failures | Loaded the embedding model from local cache |
-| Duplicate record risks | Implemented ChromaDB upsert |
-| Gemini API 404 error | Updated API version and model configuration |
-| Gemini API 503 error | Implemented bounded exponential backoff |
-| DNS connection failure | Retested successfully after connectivity recovered |
-| Unsupported AI answers | Implemented context-grounded prompting |
-| Terminal-dependent interface | Developed a Streamlit web application |
-| Empty user input | Added input validation |
-| Missing file during Git staging | Created and staged the missing documentation file |
+| Incorrect PDF characters | Unicode normalization and targeted text cleaning |
+| Duplicate document indexing | SHA-256 identification and incremental indexing |
+| Weak semantic retrieval | BM25 and semantic hybrid retrieval |
+| Irrelevant context | Cosine similarity filtering |
+| Unsupported answers | Context-grounded system instructions |
+| Invalid source identifiers | Citation validation |
+| Temporary API failures | Bounded exponential backoff |
+| Network timeouts | Exception handling |
+| API authentication failures | User-friendly error responses |
+| Limited performance measurements | Automated retrieval evaluation |
 
-Detailed error messages, root causes, solutions and lessons learned are documented separately.
+Additional development details are available in:
 
-[Read the Development Challenges and Troubleshooting Documentation](TROUBLESHOOTING.md)
+[TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 
-## Development Progress
+## Development Roadmap
 
-- [x] Day 1 — Project setup and PDF extraction
-- [x] Day 2 — Text chunking and preprocessing
-- [x] Day 3 — Embedding generation
-- [x] Day 4 — ChromaDB and semantic search
-- [x] Day 5 — Gemini integration and source citations
-- [x] Day 6 — Streamlit web interface
-- [ ] Day 7 — Final evaluation and reliability improvements
+- [x] Day 1 - Project setup and PDF extraction
+- [x] Day 2 - Text chunking and preprocessing
+- [x] Day 3 - Embedding generation
+- [x] Day 4 - ChromaDB and semantic search
+- [x] Day 5 - Gemini integration and citations
+- [x] Day 6 - Streamlit web interface
+- [x] Day 7 - Core pipeline testing and documentation
+- [x] Day 8 - Dynamic PDF upload and indexing
+- [x] Day 9 - Hybrid retrieval and reliability improvements
+- [ ] Day 10 - Professional UI/UX improvements
+- [ ] Day 11 - Final testing and optimization
+- [ ] Day 12 - Deployment and portfolio preparation
 
 ## Current Limitations
 
 - AI answer generation requires internet connectivity.
-- Gemini API availability depends on service availability and usage quotas.
-- Retrieval accuracy depends on document quality and question wording.
-- Some PDF character-mapping issues remain unresolved.
-- The source list currently displays all retrieved chunks, including unused sources.
-- Context-grounded prompting reduces but does not eliminate hallucinations.
-- Database synchronization requires improvement when documents are removed or changed.
-- Initial testing has been conducted using a limited academic dataset.
-- The Streamlit application currently runs locally and is not publicly deployed.
+- Gemini availability depends on service availability and API quotas.
+- Scanned PDFs may require OCR support.
+- Some PDF character-mapping issues remain.
+- Retrieval quality depends on document content and question wording.
+- Citation validation checks identifiers, not factual entailment.
+- Grounded prompting does not eliminate hallucinations or prompt injection risks.
+- BM25 indexes are rebuilt during retrieval, which may affect scalability.
+- Document deletion and interrupted indexing recovery require improvement.
+- Evaluation has been conducted on a limited development dataset.
+- The application currently runs locally.
 
 ## Future Improvements
 
-- Citation validation and filtering.
-- Retrieval relevance threshold evaluation.
-- Improved PDF text preprocessing.
-- Larger academic document collections.
-- PDF upload directly through the web interface.
+- Professional dashboard and chat interface.
 - Subject-wise document filtering.
+- Document management and deletion.
 - Conversation history.
-- Improved retrieval accuracy.
-- Hybrid keyword and semantic search.
-- Retrieval and answer evaluation metrics.
-- Database synchronization.
+- OCR support for scanned documents.
+- Passage-level retrieval evaluation.
+- Answer faithfulness evaluation.
+- Larger independent evaluation datasets.
+- Retrieval caching and scalability improvements.
+- Stronger prompt injection testing.
 - Cloud deployment.
-- Responsive and improved user interface.
-
-## Security and Privacy
-
-The application uses environment variables to manage API credentials.
-
-The following resources should be excluded from version control:
-
-```gitignore
-.env
-/data/
-/chroma_db/
-/venv/
-__pycache__/
-*.pyc
-.streamlit/secrets.toml
-```
-
-Academic documents and generated vector database files remain local.
-
-However, retrieved document excerpts and user questions are transmitted to the Gemini API during answer generation. Users should avoid processing confidential documents without appropriate permission.
 
 ## Skills Demonstrated
 
-This project demonstrates practical experience in:
-
-- Python application development.
-- Artificial Intelligence.
-- Natural Language Processing.
-- Retrieval-Augmented Generation.
-- Large Language Model integration.
-- Vector embeddings.
-- Semantic similarity search.
-- Vector database management.
-- Prompt engineering.
-- API integration.
-- Exception handling.
-- Web application development.
-- Software debugging.
-- Git and GitHub.
-- Technical documentation.
-- AI application testing.
-
-## Project Objectives
-
-- Make academic information easier to access.
-- Reduce manual document searching.
-- Provide traceable AI-generated answers.
-- Explore practical RAG system architecture.
-- Understand semantic retrieval and vector databases.
-- Develop experience in building end-to-end AI applications.
-
-## Acknowledgements
-
-This project uses the following open-source libraries and AI technologies:
-
-- [Python](https://www.python.org/)
-- [PyPDF](https://pypdf.readthedocs.io/)
-- [LangChain](https://www.langchain.com/)
-- [Sentence Transformers](https://www.sbert.net/)
-- [ChromaDB](https://www.trychroma.com/)
-- [Google Gemini](https://ai.google.dev/)
-- [Streamlit](https://streamlit.io/)
+- Python application development
+- Artificial Intelligence and NLP
+- Retrieval-Augmented Generation
+- Large Language Model integration
+- Vector embeddings
+- Semantic information retrieval
+- BM25 keyword search
+- Reciprocal Rank Fusion
+- Vector database management
+- Prompt engineering
+- API reliability engineering
+- Automated software testing
+- AI system evaluation
+- Streamlit application development
+- Git and GitHub
+- Technical documentation
 
 ## Author
 
 **Akash V R**
 
+Artificial Intelligence and Machine Learning Student
+
 GitHub: [vrakash804](https://github.com/vrakash804)
 
 ## Project Status
 
-Under active development as a practical AI engineering project focused on Retrieval-Augmented Generation, Natural Language Processing and academic assistance.
-## Dynamic PDF Upload and Indexing
-
-The application supports uploading and indexing academic PDF documents directly through the Streamlit interface.
-
-### Features
-
-- PDF upload through the sidebar.
-- Maximum file size of 20 MB.
-- PDF file signature validation.
-- SHA-256-based document identification.
-- Automatic text extraction and chunking.
-- Cached Sentence Transformer embedding model.
-- Incremental indexing using ChromaDB.
-- Duplicate document detection.
-- Multiple PDF retrieval.
-- Real-time knowledge base statistics.
-- AI-generated answers with filename and page-level citations.
-
-### How to Upload Notes
-
-1. Launch the Streamlit application.
-2. Select a PDF using the sidebar uploader.
-3. Click **Upload & Index**.
-4. Wait for automatic processing.
-5. Ask questions related to the uploaded notes.
-6. Expand the Sources section to verify references.
-
-### Automated Testing
-
-Run the test suite:
-
-```bash
-python -m unittest test_pipeline.py -v
-```
-
-The project includes eight automated tests covering semantic retrieval, source metadata, document hashing, document IDs, input validation, missing API keys, unsupported-response handling and API retry behaviour.
-
-Gemini API responses are mocked during automated testing to reduce dependency on external service availability.
-
-**Latest test result:** 8/8 tests passed.
-
-### Data Privacy
-
-API credentials, uploaded academic PDFs, local vector databases and database backups are excluded from version control through `.gitignore`.
-The core RAG pipeline and interactive web interface have been implemented successfully. Further evaluation and reliability improvements are in progress.
+Under active development as an end-to-end AI engineering project focused on Retrieval-Augmented Generation, hybrid information retrieval and academic assistance.
