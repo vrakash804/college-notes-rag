@@ -1,20 +1,34 @@
 
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
-from google import genai
-from google.genai import types
+from groq import Groq, APIError
 
-load_dotenv()
+load_dotenv(Path(__file__).parent / ".env")
 
-client = genai.Client(
-    api_key=os.getenv("GEMINI_API_KEY"),
-    http_options=types.HttpOptions(
-        api_version="v1beta"
+api_key = os.getenv("GROQ_API_KEY", "").strip()
+
+if not api_key or api_key == "your_groq_api_key":
+    raise SystemExit("GROQ_API_KEY is missing.")
+
+client = Groq(api_key=api_key)
+
+try:
+    models = client.models.list()
+
+    print("\nAvailable Groq models:\n")
+
+    for model in sorted(models.data, key=lambda m: m.id):
+        print(model.id)
+
+    print(f"\nTotal models: {len(models.data)}")
+
+    print(
+        "\nConfigured model:",
+        os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
     )
-)
 
-print("\nAvailable Gemini models:\n")
-
-for model in client.models.list():
-    if "generateContent" in (model.supported_actions or []):
-        print(model.name)
+except APIError as error:
+    print("Unable to retrieve Groq models:", type(error).__name__)
+    raise SystemExit(1)

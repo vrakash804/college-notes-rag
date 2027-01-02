@@ -3,35 +3,35 @@ import os
 import re
 import time
 import json
-import httpx
 
 from pathlib import Path
 from dotenv import load_dotenv
-from google import genai
-from google.genai import types, errors
+from groq import Groq, APIStatusError, APIConnectionError
 
 from search import search_notes
 
 
-# Load API key
+# Load environment variables
 load_dotenv(Path(__file__).parent / ".env")
 
-api_key = os.getenv("GEMINI_API_KEY", "").strip()
+api_key = os.getenv("GROQ_API_KEY", "").strip()
 
 client = None
 
-if api_key and api_key != "your_api_key_here":
+if api_key and api_key != "your_groq_api_key":
 
-    client = genai.Client(
+    client = Groq(
         api_key=api_key,
-        http_options=types.HttpOptions(
-            api_version="v1beta"
-        )
+        max_retries=0,
+        timeout=30.0
     )
 
 
 # Configuration
-MODEL_NAME = "gemini-3.6-flash"
+MODEL_NAME = os.getenv(
+    "GROQ_MODEL",
+    "openai/gpt-oss-20b"
+).strip()
 
 TOP_K = 5
 
@@ -44,6 +44,7 @@ UNKNOWN_ANSWER = (
 )
 
 
+# System instructions
 SYSTEM_INSTRUCTION = """
 You are an intelligent college notes study assistant.
 
@@ -174,7 +175,7 @@ def validate_citations(answer, total_sources):
     )
 
 
-# Generate answer with safe API error handling
+# Generate answer using Groq
 def generate_answer(prompt):
 
     retryable_codes = {
@@ -185,16 +186,29 @@ def generate_answer(prompt):
 
         try:
 
-            response = client.models.generate_content(
+            response = client.chat.completions.create(
                 model=MODEL_NAME,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_INSTRUCTION,
-                    temperature=TEMPERATURE
-                )
+                messages=[
+                    {
+                        "role": "system",
+                        "content": SYSTEM_INSTRUCTION
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ],
+                temperature=TEMPERATURE,
+                max_completion_tokens=4096
             )
 
-            answer = (response.text or "").strip()
+            if not response.choices:
+
+                return None, "No answer generated."
+
+            answer = (
+                response.choices[0].message.content or ""
+            ).strip()
 
             if not answer:
 
@@ -202,9 +216,14 @@ def generate_answer(prompt):
 
             return answer, None
 
-        except errors.APIError as e:
+        except APIStatusError as e:
 
-            status_code = getattr(e, "code", None)
+            status_code = e.status_code
+
+            print(
+                f"Groq API error: {status_code} "
+                f"({type(e).__name__})"
+            )
 
             # Retry temporary API failures
             if status_code in retryable_codes:
@@ -214,12 +233,12 @@ def generate_answer(prompt):
                     if status_code == 429:
 
                         return None, (
-                            "Gemini API rate limit or quota "
+                            "Groq API rate limit or quota "
                             "exceeded. Please try again later."
                         )
 
                     return None, (
-                        "Gemini is temporarily unavailable. "
+                        "Groq is temporarily unavailable. "
                         "Please try again later."
                     )
 
@@ -227,51 +246,56 @@ def generate_answer(prompt):
             elif status_code == 400:
 
                 return None, (
-                    "Invalid Gemini API request. "
+                    "Invalid Groq API request. "
                     "Please check the configuration."
                 )
 
             elif status_code == 401:
 
                 return None, (
-                    "Gemini authentication failed. "
+                    "Groq authentication failed. "
                     "Please check your API key."
                 )
 
             elif status_code == 403:
 
                 return None, (
-                    "Gemini API access denied. "
+                    "Groq API access denied. "
                     "Please check your API permissions."
                 )
 
             elif status_code == 404:
 
                 return None, (
-                    "Gemini model or endpoint not found. "
-                    "Please check MODEL_NAME."
+                    "Groq model or endpoint not found. "
+                    "Please check GROQ_MODEL."
                 )
 
             else:
 
                 return None, (
-                    "An unexpected Gemini API error occurred. "
+                    "An unexpected Groq API error occurred. "
                     "Please try again later."
                 )
 
-        # Handle network and timeout failures
-        except httpx.RequestError:
+        # Handle connection and timeout errors
+        except APIConnectionError as e:
+
+            print(
+                "Groq connection error:",
+                type(e).__name__
+            )
 
             if attempt == MAX_RETRIES - 1:
 
                 return None, (
-                    "Unable to connect to Gemini. "
+                    "Unable to connect to Groq. "
                     "Please check your internet connection "
                     "and try again."
                 )
 
         # Exponential backoff
-        wait_time = 5 * (2 ** attempt)
+        wait_time = 2 * (2 ** attempt)
 
         print(
             "Temporary API or connection issue. "
@@ -297,8 +321,8 @@ def answer_question(question):
     if client is None:
 
         return (
-            "Gemini API key is missing. "
-            "Please configure GEMINI_API_KEY "
+            "Groq API key is missing. "
+            "Please configure GROQ_API_KEY "
             "in your .env file.",
             []
         )
@@ -326,7 +350,7 @@ def answer_question(question):
         metadatas
     )
 
-    # Generate answer with safe error handling
+    # Generate answer
     answer, error_message = generate_answer(prompt)
 
     if error_message:
@@ -355,6 +379,8 @@ def answer_question(question):
 if __name__ == "__main__":
 
     print("College Notes RAG Assistant")
+
+    print("LLM Provider: Groq")
 
     print("Model:", MODEL_NAME)
 
@@ -394,7 +420,11 @@ if __name__ == "__main__":
 
         try:
 
+            start_time = time.perf_counter()
+
             answer, sources = answer_question(question)
+
+            elapsed_time = time.perf_counter() - start_time
 
             print("\n" + "=" * 60)
 
@@ -414,6 +444,10 @@ if __name__ == "__main__":
                     print(
                         f"[{i}] {filename} - Page {page}"
                     )
+
+            print(
+                f"\nResponse time: {elapsed_time:.2f} seconds"
+            )
 
             print("=" * 60)
 

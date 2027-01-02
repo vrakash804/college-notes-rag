@@ -1,10 +1,9 @@
-
 import unittest
 import hashlib
 import json
-import httpx
 
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
+from test_api import mock_response, mock_network_error
 from pathlib import Path
 
 from search import search_notes, MIN_SIMILARITY
@@ -283,7 +282,7 @@ class TestRAGPipeline(unittest.TestCase):
         )
 
         self.assertIn(
-            "Gemini API key is missing",
+            "Groq API key is missing",
             answer
         )
 
@@ -307,9 +306,9 @@ class TestRAGPipeline(unittest.TestCase):
         self.assertEqual(answer, UNKNOWN_ANSWER)
         self.assertEqual(sources, [])
 
-        mock_client.models.generate_content.assert_not_called()
+        mock_client.chat.completions.create.assert_not_called()
 
-    # Test 19: Gemini unsupported-answer fallback
+    # Test 19: Groq unsupported-answer fallback
     @patch("ask.search_notes")
     @patch("ask.client")
     def test_unsupported_answer(
@@ -320,8 +319,8 @@ class TestRAGPipeline(unittest.TestCase):
 
         mock_search.return_value = self.mock_results
 
-        mock_client.models.generate_content.return_value = (
-            MagicMock(text=UNKNOWN_ANSWER)
+        mock_client.chat.completions.create.return_value = (
+            mock_response(UNKNOWN_ANSWER)
         )
 
         answer, sources = answer_question(
@@ -331,7 +330,7 @@ class TestRAGPipeline(unittest.TestCase):
         self.assertEqual(answer, UNKNOWN_ANSWER)
         self.assertEqual(sources, [])
 
-        mock_client.models.generate_content.assert_called_once()
+        mock_client.chat.completions.create.assert_called_once()
 
     # Test 20: Successful answer generation
     @patch("ask.search_notes")
@@ -344,10 +343,8 @@ class TestRAGPipeline(unittest.TestCase):
 
         mock_search.return_value = self.mock_results
 
-        mock_client.models.generate_content.return_value = (
-            MagicMock(
-                text="Neural networks learn from data [1, 2]."
-            )
+        mock_client.chat.completions.create.return_value = (
+            mock_response("Neural networks learn from data [1, 2].")
         )
 
         question = "What is a neural network?"
@@ -363,7 +360,7 @@ class TestRAGPipeline(unittest.TestCase):
             verbose=False
         )
 
-        mock_client.models.generate_content.assert_called_once()
+        mock_client.chat.completions.create.assert_called_once()
 
     # Test 21: Reject fabricated citation
     @patch("ask.search_notes")
@@ -376,10 +373,8 @@ class TestRAGPipeline(unittest.TestCase):
 
         mock_search.return_value = self.mock_results
 
-        mock_client.models.generate_content.return_value = (
-            MagicMock(
-                text="Neural networks learn [99]."
-            )
+        mock_client.chat.completions.create.return_value = (
+            mock_response("Neural networks learn [99].")
         )
 
         answer, sources = answer_question(
@@ -406,13 +401,9 @@ class TestRAGPipeline(unittest.TestCase):
 
         mock_search.return_value = self.mock_results
 
-        mock_client.models.generate_content.side_effect = [
-            httpx.ConnectError(
-                "Temporary connection error"
-            ),
-            MagicMock(
-                text="A neural network processes information [1]."
-            )
+        mock_client.chat.completions.create.side_effect = [
+            mock_network_error(),
+            mock_response("A neural network processes information [1].")
         ]
 
         answer, sources = answer_question(
@@ -423,11 +414,11 @@ class TestRAGPipeline(unittest.TestCase):
         self.assertTrue(sources)
 
         self.assertEqual(
-            mock_client.models.generate_content.call_count,
+            mock_client.chat.completions.create.call_count,
             2
         )
 
-        mock_sleep.assert_called_once_with(5)
+        mock_sleep.assert_called_once_with(2)
 
 
 if __name__ == "__main__":

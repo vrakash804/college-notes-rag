@@ -1,12 +1,11 @@
-
 # College Notes RAG
 
-An AI-powered academic study assistant that uses Retrieval-Augmented Generation (RAG), hybrid search and Google Gemini to answer questions from academic PDF documents with traceable source citations.
+An AI-powered academic study assistant that uses Retrieval-Augmented Generation (RAG), hybrid search and Groq to answer questions from academic PDF documents with traceable source citations.
 
 ![Python](https://img.shields.io/badge/Python-3.11-blue)
 ![Streamlit](https://img.shields.io/badge/Streamlit-Web%20UI-red)
 ![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20Database-orange)
-![Gemini](https://img.shields.io/badge/Google-Gemini-blue)
+![Groq](https://img.shields.io/badge/LLM-Groq-orange)
 ![Tests](https://img.shields.io/badge/Tests-33%20Passed-brightgreen)
 ![Status](https://img.shields.io/badge/Status-In%20Development-green)
 
@@ -21,6 +20,8 @@ Students can upload PDF documents directly through the web interface, ask natura
 ## Application Preview
 
 ![College Notes RAG Interface](screenshots/app-demo.png)
+
+The preview may show an earlier development version of the interface.
 
 ## Problem Statement
 
@@ -63,7 +64,7 @@ College Notes RAG addresses these challenges through hybrid information retrieva
 
 ### AI Answer Generation
 
-- Google Gemini integration.
+- Groq integration using `openai/gpt-oss-20b`.
 - Structured JSON-based context.
 - Context-grounded system instructions.
 - Student-friendly academic explanations.
@@ -94,7 +95,8 @@ College Notes RAG addresses these challenges through hybrid information retrieva
 - Document filenames and page numbers.
 - Retrieved source text.
 - Loading indicators.
-- Session state management.
+- Session-based chat history and New Chat controls.
+- Custom dark theme and knowledge base dashboard.
 
 ## Technology Stack
 
@@ -110,8 +112,8 @@ College Notes RAG addresses these challenges through hybrid information retrieva
 | ChromaDB | Persistent vector database |
 | Rank-BM25 | Keyword-based retrieval |
 | Reciprocal Rank Fusion | Hybrid ranking |
-| Google Gemini | AI answer generation |
-| Google Gen AI SDK | Gemini API integration |
+| Groq | AI answer generation |
+| Groq Python SDK | Groq API integration |
 | Streamlit | Interactive web interface |
 | Python Dotenv | Environment configuration |
 | HTTPX | Network exception handling |
@@ -149,7 +151,7 @@ flowchart TD
     G -->|No| H[Unsupported Question Response]
     G -->|Yes| I[Top 5 Context Chunks]
     I --> J[Structured Grounded Prompt]
-    J --> K[Google Gemini]
+    J --> K[Groq API]
     K --> L[Citation Validation]
     L --> M[Answer and Source References]
 ```
@@ -169,10 +171,10 @@ flowchart TD
 | Default candidate pool | 20 |
 | Minimum cosine similarity | 0.40 |
 | Maximum answer context chunks | 5 |
-| Gemini model | gemini-3.6-flash |
+| Groq model | openai/gpt-oss-20b |
 | Temperature | 0.1 |
 | Maximum API attempts | 3 |
-| Retry delays | 5 and 10 seconds |
+| Retry delays | 2 and 4 seconds |
 
 These settings are configurable development parameters rather than universally optimal values.
 
@@ -199,6 +201,8 @@ college-notes-rag/
 |-- TROUBLESHOOTING.md
 |-- .streamlit/
 |   |-- config.toml
+|-- assets/
+|   |-- style.css
 |-- screenshots/
 |   |-- app-demo.png
 ```
@@ -214,11 +218,12 @@ college-notes-rag/
 | search.py | Hybrid retrieval and relevance filtering |
 | ask.py | Grounded answer generation and API handling |
 | app.py | Streamlit web application |
+| assets/style.css | Custom dashboard and chat styling |
 | evaluate_retrieval.py | Retrieval performance evaluation |
 | evaluation_results.json | Recorded evaluation metrics |
 | test_pipeline.py | Automated pipeline tests |
 | test_api.py | Automated API reliability tests |
-| check_models.py | Gemini model discovery utility |
+| check_models.py | Groq model discovery utility |
 | TROUBLESHOOTING.md | Development challenges and solutions |
 
 Local PDFs, credentials, virtual environments and vector databases are excluded from the public repository.
@@ -230,7 +235,7 @@ Local PDFs, credentials, virtual environments and vector databases are excluded 
 - Python 3.11
 - Git
 - Internet connection
-- Google Gemini API key
+- Groq API key
 - Academic PDF documents
 
 ### Step 1: Clone the Repository
@@ -268,19 +273,20 @@ python -m pip install -r requirements.txt
 
 ### Step 5: Configure the API Key
 
-Obtain a Gemini API key from:
+Obtain a Groq API key from:
 
-https://aistudio.google.com/apikey
+https://console.groq.com/keys
 
 Create a `.env` file in the project root.
 
 ```env
-GEMINI_API_KEY=your_api_key_here
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-20b
 ```
 
 Never commit or share your actual API key.
 
-If the configured Gemini model is unavailable for your account, use `check_models.py` to inspect available models and update the model configuration in `ask.py`.
+If the configured Groq model is unavailable for your account, use `check_models.py` to inspect available models and update `GROQ_MODEL` in `.env`.
 
 ## Running the Application
 
@@ -339,7 +345,7 @@ Type `exit`, `stop` or `quit` to close the application.
 python search.py
 ```
 
-This mode displays retrieved chunks, source metadata, semantic similarity, BM25 scores and RRF scores without generating a Gemini answer.
+This mode displays retrieved chunks, source metadata, semantic similarity, BM25 scores and RRF scores without calling the Groq API.
 
 ## Example Questions
 
@@ -430,7 +436,7 @@ Module Hit Rate@5 and Module MRR@5 measure expected document-module retrieval ra
 
 The evaluation does not establish 100% answer accuracy, factual correctness or generalization to unseen academic datasets.
 
-Retrieval latency excludes Gemini answer generation time.
+Retrieval latency excludes Groq answer generation time.
 
 ## Automated Testing
 
@@ -442,7 +448,7 @@ The project includes 33 automated tests.
 | API error handling tests | 11 | 11 |
 | Total | 33 | 33 |
 
-Latest combined test execution time: 2.297 seconds.
+Latest combined test execution time: 4.647 seconds (local run after removing the legacy SDK).
 
 ### Test Coverage
 
@@ -486,7 +492,7 @@ python -m unittest test_api -v
 python -m unittest test_pipeline test_api -v
 ```
 
-Gemini responses and API failures are mocked during automated testing.
+Groq responses and API failures are mocked during automated testing.
 
 Retrieval integration tests require the corresponding indexed academic PDFs and local embedding model.
 
@@ -499,7 +505,7 @@ Retrieval integration tests require the corresponding indexed academic PDFs and 
 - Generated numeric source identifiers are validated.
 - API errors are presented using user-friendly messages.
 
-Retrieved document excerpts and user questions are transmitted to the Gemini API during answer generation.
+Retrieved document excerpts and user questions are transmitted to the Groq API during answer generation.
 
 Only upload documents that you have permission to process.
 
@@ -528,7 +534,7 @@ Additional development details are available in:
 - [x] Day 2 - Text chunking and preprocessing
 - [x] Day 3 - Embedding generation
 - [x] Day 4 - ChromaDB and semantic search
-- [x] Day 5 - Gemini integration and citations
+- [x] Day 5 - Initial LLM integration and citations
 - [x] Day 6 - Streamlit web interface
 - [x] Day 7 - Core pipeline testing and documentation
 - [x] Day 8 - Dynamic PDF upload and indexing
@@ -540,7 +546,7 @@ Additional development details are available in:
 ## Current Limitations
 
 - AI answer generation requires internet connectivity.
-- Gemini availability depends on service availability and API quotas.
+- Groq availability depends on service availability and API quotas.
 - Scanned PDFs may require OCR support.
 - Some PDF character-mapping issues remain.
 - Retrieval quality depends on document content and question wording.
@@ -549,14 +555,15 @@ Additional development details are available in:
 - BM25 indexes are rebuilt during retrieval, which may affect scalability.
 - Document deletion and interrupted indexing recovery require improvement.
 - Evaluation has been conducted on a limited development dataset.
+- Chat history is session-based and does not survive a browser refresh.
 - The application currently runs locally.
 
 ## Future Improvements
 
-- Professional dashboard and chat interface.
+- Persistent SQLite conversation history and further UI improvements.
 - Subject-wise document filtering.
 - Document management and deletion.
-- Conversation history.
+- Conversation management and restoration across browser refreshes.
 - OCR support for scanned documents.
 - Passage-level retrieval evaluation.
 - Answer faithfulness evaluation.

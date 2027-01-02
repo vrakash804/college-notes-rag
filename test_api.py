@@ -2,78 +2,113 @@
 import unittest
 import httpx
 
-from unittest.mock import patch, MagicMock
-from google.genai import errors
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from ask import generate_answer
+from groq import (
+    APIStatusError,
+    APIConnectionError,
+    APITimeoutError
+)
+
+from ask import generate_answer, MAX_RETRIES
+
+
+# Create a mock Groq response
+def mock_response(text):
+
+    return SimpleNamespace(
+        choices=[
+            SimpleNamespace(
+                message=SimpleNamespace(
+                    content=text
+                )
+            )
+        ]
+    )
+
+
+# Create a mock API status error
+def mock_api_error(status_code):
+
+    request = httpx.Request(
+        "POST",
+        "https://api.groq.com/openai/v1/chat/completions"
+    )
+
+    response = httpx.Response(
+        status_code,
+        request=request
+    )
+
+    return APIStatusError(
+        f"Mock API error {status_code}",
+        response=response,
+        body=None
+    )
+
+
+# Create a mock network error
+def mock_network_error():
+
+    return APIConnectionError(
+        request=httpx.Request(
+            "POST",
+            "https://api.groq.com/openai/v1/chat/completions"
+        )
+    )
 
 
 class TestAPIErrorHandling(unittest.TestCase):
 
     def setUp(self):
 
-        self.client_patcher = patch("ask.client")
-        self.mock_client = self.client_patcher.start()
+        client_patcher = patch("ask.client")
+        sleep_patcher = patch("ask.time.sleep")
 
-        self.sleep_patcher = patch("ask.time.sleep")
-        self.mock_sleep = self.sleep_patcher.start()
+        self.client = client_patcher.start()
+        self.sleep = sleep_patcher.start()
 
-        self.addCleanup(self.client_patcher.stop)
-        self.addCleanup(self.sleep_patcher.stop)
+        self.addCleanup(client_patcher.stop)
+        self.addCleanup(sleep_patcher.stop)
 
-        self.mock_generate = (
-            self.mock_client.models.generate_content
-        )
+        self.create = self.client.chat.completions.create
 
-    def create_api_error(self, code):
 
-        error_class = (
-            errors.ServerError
-            if code >= 500
-            else errors.ClientError
-        )
-
-        return error_class(
-            code,
-            {
-                "error": {
-                    "code": code,
-                    "message": "Simulated API error"
-                }
-            }
-        )
-
-    # Test 1: Successful response
     def test_successful_response(self):
 
-        self.mock_generate.return_value = MagicMock(
-            text="A neural network learns from data [1]."
+        self.create.return_value = mock_response(
+            "Neural networks learn patterns [1]."
         )
 
         answer, error = generate_answer("Test prompt")
 
-        self.assertIsNotNone(answer)
-        self.assertIsNone(error)
-        self.mock_sleep.assert_not_called()
+        self.assertEqual(
+            answer,
+            "Neural networks learn patterns [1]."
+        )
 
-    # Test 2: Empty response
+        self.assertIsNone(error)
+        self.create.assert_called_once()
+        self.sleep.assert_not_called()
+
+
     def test_empty_response(self):
 
-        self.mock_generate.return_value = MagicMock(
-            text=""
-        )
+        self.create.return_value = mock_response("")
 
         answer, error = generate_answer("Test prompt")
 
         self.assertIsNone(answer)
         self.assertEqual(error, "No answer generated.")
+        self.create.assert_called_once()
 
-    # Test 3: Temporary network failure
+
     def test_network_retry_success(self):
 
-        self.mock_generate.side_effect = [
-            httpx.ConnectError("Connection failed"),
-            MagicMock(text="Recovered answer [1].")
+        self.create.side_effect = [
+            mock_network_error(),
+            mock_response("Recovered answer [1].")
         ]
 
         answer, error = generate_answer("Test prompt")
@@ -84,117 +119,130 @@ class TestAPIErrorHandling(unittest.TestCase):
         )
 
         self.assertIsNone(error)
-        self.assertEqual(self.mock_generate.call_count, 2)
-        self.mock_sleep.assert_called_once_with(5)
+        self.assertEqual(self.create.call_count, 2)
+        self.sleep.assert_called_once_with(2)
 
-    # Test 4: Persistent network failure
+
     def test_persistent_network_failure(self):
 
-        self.mock_generate.side_effect = (
-            httpx.ConnectError("Connection failed")
-        )
+        self.create.side_effect = mock_network_error()
 
         answer, error = generate_answer("Test prompt")
 
         self.assertIsNone(answer)
-        self.assertIn("Unable to connect", error)
-        self.assertEqual(self.mock_generate.call_count, 3)
-        self.assertEqual(self.mock_sleep.call_count, 2)
+        self.assertIn("Unable to connect to Groq", error)
 
-    # Test 5: Request timeout
+        self.assertEqual(
+            self.create.call_count,
+            MAX_RETRIES
+        )
+
+        self.assertEqual(
+            self.sleep.call_count,
+            MAX_RETRIES - 1
+        )
+
+
     def test_timeout_failure(self):
 
-        self.mock_generate.side_effect = (
-            httpx.ReadTimeout("Request timed out")
+        self.create.side_effect = APITimeoutError(
+            request=httpx.Request(
+                "POST",
+                "https://api.groq.com/openai/v1/chat/completions"
+            )
         )
 
         answer, error = generate_answer("Test prompt")
 
         self.assertIsNone(answer)
-        self.assertIn("Unable to connect", error)
-        self.assertEqual(self.mock_generate.call_count, 3)
+        self.assertIn("Unable to connect to Groq", error)
 
-    # Test 6: Gemini server unavailable
+        self.assertEqual(
+            self.create.call_count,
+            MAX_RETRIES
+        )
+
+
     def test_server_error(self):
 
-        self.mock_generate.side_effect = (
-            self.create_api_error(503)
-        )
+        self.create.side_effect = mock_api_error(503)
 
         answer, error = generate_answer("Test prompt")
 
         self.assertIsNone(answer)
         self.assertIn("temporarily unavailable", error)
-        self.assertEqual(self.mock_generate.call_count, 3)
 
-    # Test 7: API rate limit
+        self.assertEqual(
+            self.create.call_count,
+            MAX_RETRIES
+        )
+
+
     def test_rate_limit(self):
 
-        self.mock_generate.side_effect = (
-            self.create_api_error(429)
-        )
+        self.create.side_effect = mock_api_error(429)
 
         answer, error = generate_answer("Test prompt")
 
         self.assertIsNone(answer)
-        self.assertIn("rate limit", error)
-        self.assertEqual(self.mock_generate.call_count, 3)
+        self.assertIn("rate limit or quota", error)
 
-    # Test 8: Authentication failure
+        self.assertEqual(
+            self.create.call_count,
+            MAX_RETRIES
+        )
+
+
     def test_authentication_failure(self):
 
-        self.mock_generate.side_effect = (
-            self.create_api_error(401)
-        )
+        self.create.side_effect = mock_api_error(401)
 
         answer, error = generate_answer("Test prompt")
 
         self.assertIsNone(answer)
         self.assertIn("authentication failed", error)
-        self.assertEqual(self.mock_generate.call_count, 1)
-        self.mock_sleep.assert_not_called()
 
-    # Test 9: Permission denied
+        self.create.assert_called_once()
+        self.sleep.assert_not_called()
+
+
     def test_permission_denied(self):
 
-        self.mock_generate.side_effect = (
-            self.create_api_error(403)
-        )
+        self.create.side_effect = mock_api_error(403)
 
         answer, error = generate_answer("Test prompt")
 
         self.assertIsNone(answer)
         self.assertIn("access denied", error)
-        self.assertEqual(self.mock_generate.call_count, 1)
-        self.mock_sleep.assert_not_called()
 
-    # Test 10: Invalid model
+        self.create.assert_called_once()
+        self.sleep.assert_not_called()
+
+
     def test_invalid_model(self):
 
-        self.mock_generate.side_effect = (
-            self.create_api_error(404)
-        )
+        self.create.side_effect = mock_api_error(404)
 
         answer, error = generate_answer("Test prompt")
 
         self.assertIsNone(answer)
-        self.assertIn("not found", error)
-        self.assertEqual(self.mock_generate.call_count, 1)
-        self.mock_sleep.assert_not_called()
+        self.assertIn("model or endpoint not found", error)
 
-    # Test 11: Invalid API request
+        self.create.assert_called_once()
+        self.sleep.assert_not_called()
+
+
     def test_invalid_request(self):
 
-        self.mock_generate.side_effect = (
-            self.create_api_error(400)
-        )
+        self.create.side_effect = mock_api_error(400)
 
         answer, error = generate_answer("Test prompt")
 
         self.assertIsNone(answer)
-        self.assertIn("Invalid Gemini API request", error)
-        self.assertEqual(self.mock_generate.call_count, 1)
-        self.mock_sleep.assert_not_called()
+        self.assertIn("Invalid Groq API request", error)
+
+        self.create.assert_called_once()
+        self.sleep.assert_not_called()
 
 
 if __name__ == "__main__":
